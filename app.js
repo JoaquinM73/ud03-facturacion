@@ -76,6 +76,7 @@ duplicado.numero = "F-000003-C";
 duplicado.meses = 3;
 duplicado.socio.nombre = "Paula Ramírez";
 duplicado.socio.tarifa = "mañanas";
+duplicado.socio.ciudad = "Jaén";
 
 console.log("Es la propiedad socio igual en en duplicado que en el recibo original?");
 console.log(duplicado.socio === recibo.socio);
@@ -102,6 +103,9 @@ const operaciones = {
     }
 };
 
+recibo.socio.domiciliacion = {};
+recibo.socio.domiciliacion.iban = "Pago por tarjeta";
+
 recibo.calcularBase = operaciones.calcularBase;
 recibo.calcularIva = operaciones.calcularIva;
 recibo.calcularDescuento = operaciones.calcularDescuento;
@@ -118,6 +122,9 @@ function pintarFacturas() {
         Cliente: recibo.socio.nombre,
         NIF: recibo.socio.nif,
         Tarifa: recibo.socio.tarifa,
+        "Ciudad envío": recibo.socio?.ciudad ?? "Sin indicar",
+        Teléfono: recibo.socio?.telefono ?? "Sin indicar",
+        Domiciliación: recibo.socio.domiciliacion?.iban ?? "Pago en recepción",
         Proveedor: recibo.emisor.nombre,
         Concepto: recibo.concepto,
         Meses: recibo.meses,
@@ -132,6 +139,9 @@ function pintarFacturas() {
         Cliente: duplicado.socio.nombre,
         NIF: duplicado.socio.nif,
         Tarifa: duplicado.socio.tarifa,
+        "Ciudad envío": duplicado.socio?.ciudad ?? "Sin indicar",
+        Teléfono: duplicado.socio?.telefono ?? "Sin indicar",
+        Domiciliación: duplicado.socio.domiciliacion?.iban ?? "Pago en recepción",
         Proveedor: duplicado.emisor.nombre,
         Concepto: duplicado.concepto,
         Meses: duplicado.meses,
@@ -160,3 +170,8 @@ botonRecalcular.addEventListener('click', () => {
  * botonRecalcular.addEventListener('click', recibo.calcularTotal);
  */
 
+/* Intentar leer una propiedad dentro de un objeto no definido
+ * (cliente en este caso) nos produciría un TypeError.
+ * console.log(recibo.cliente.numero);
+ */
+recibo.calcularTarifa?.();
