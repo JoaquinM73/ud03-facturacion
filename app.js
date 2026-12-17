@@ -11,6 +11,8 @@ import { pintarFicha, pintarTabla, mostrarEstado } from "./ui.js";
 console.log("app.js cargado correctamente");
 mostrarEstado("app.js cargado correctamente");
 
+const botonRecalcular = document.querySelector("#recalcular");
+
 const configuracion = Object.freeze({
     iva: 0.21,
     moneda: "€"
@@ -52,19 +54,6 @@ delete recibo.pagado;
 recibo.socio.email = "sociodelgimnasio@correo.es";
 recibo.pagado = false;
 
-const importe = recibo.meses * recibo.precioCuota;
-pintarFicha("#ficha-principal", `Ficha de recibo ${recibo.numero}`, {
-    Fecha: recibo.fecha,
-    Cliente: recibo.socio.nombre,
-    NIF: recibo.socio.nif,
-    Tarifa: recibo.socio.tarifa,
-    Proveedor: recibo.emisor.nombre,
-    Concepto: recibo.concepto,
-    Meses: recibo.meses,
-    "Precio unitario": recibo.precioCuota + " " + configuracion.moneda,
-    Importe: importe + " " + configuracion.moneda
-});
-
 const alias = recibo;
 if (recibo === alias)
     console.log("alias hace referencia al mismo objeto que recibo.");
@@ -86,20 +75,88 @@ const duplicado = structuredClone(recibo);
 duplicado.numero = "F-000003-C";
 duplicado.meses = 3;
 duplicado.socio.nombre = "Paula Ramírez";
-duplicado.socio.tarifa = "bono";
+duplicado.socio.tarifa = "mañanas";
 
 console.log("Es la propiedad socio igual en en duplicado que en el recibo original?");
 console.log(duplicado.socio === recibo.socio);
 
-const importeDuplicado = duplicado.meses * duplicado.precioCuota;
-pintarFicha("#oferta", `Recibo duplicado ${duplicado.numero}`, {
-    Fecha: duplicado.fecha,
-    Cliente: duplicado.socio.nombre,
-    NIF: duplicado.socio.nif,
-    Tarifa: duplicado.socio.tarifa,
-    Proveedor: duplicado.emisor.nombre,
-    Concepto: duplicado.concepto,
-    Meses: duplicado.meses,
-    "Precio unitario": duplicado.precioCuota + " " + configuracion.moneda,
-    Importe: importeDuplicado + " " + configuracion.moneda
+const operaciones = {
+    calcularBase() {
+        return this.meses * this.precioCuota;
+    },
+
+    calcularDescuento() {
+        if (this.socio.tarifa === "mañanas") {
+            return this.calcularBase() * 0.10;
+        } else {
+            return 0;
+        }
+    },
+
+    calcularIva() {
+        return this.calcularBase() * configuracion.iva;
+    },
+
+    calcularTotal() {
+        return (this.calcularBase() - this.calcularDescuento()) + this.calcularIva();
+    }
+};
+
+recibo.calcularBase = operaciones.calcularBase;
+recibo.calcularIva = operaciones.calcularIva;
+recibo.calcularDescuento = operaciones.calcularDescuento;
+recibo.calcularTotal = operaciones.calcularTotal;
+
+duplicado.calcularBase = operaciones.calcularBase;
+duplicado.calcularIva = operaciones.calcularIva;
+duplicado.calcularDescuento = operaciones.calcularDescuento;
+duplicado.calcularTotal = operaciones.calcularTotal;
+
+function pintarFacturas() {
+    pintarFicha("#ficha-principal", `Ficha de recibo ${recibo.numero}`, {
+        Fecha: recibo.fecha,
+        Cliente: recibo.socio.nombre,
+        NIF: recibo.socio.nif,
+        Tarifa: recibo.socio.tarifa,
+        Proveedor: recibo.emisor.nombre,
+        Concepto: recibo.concepto,
+        Meses: recibo.meses,
+        "Precio unitario": recibo.precioCuota + " " + configuracion.moneda,
+        Base: recibo.calcularBase() + " " + configuracion.moneda,
+        IVA: recibo.calcularIva() + " " + configuracion.moneda,
+        Total: recibo.calcularTotal() + " " + configuracion.moneda
+    });
+
+    pintarFicha("#oferta", `Recibo duplicado ${duplicado.numero}`, {
+        Fecha: duplicado.fecha,
+        Cliente: duplicado.socio.nombre,
+        NIF: duplicado.socio.nif,
+        Tarifa: duplicado.socio.tarifa,
+        Proveedor: duplicado.emisor.nombre,
+        Concepto: duplicado.concepto,
+        Meses: duplicado.meses,
+        "Precio unitario": duplicado.precioCuota + " " + configuracion.moneda,
+        Base: duplicado.calcularBase() + " " + configuracion.moneda,
+        IVA: duplicado.calcularIva() + " " + configuracion.moneda,
+        Total: duplicado.calcularTotal() + " " + configuracion.moneda
+    });
+}
+pintarFacturas();
+
+botonRecalcular.addEventListener('click', () => {
+    // Añadir una unidad al recibo original
+    recibo.meses += 1;
+    pintarFacturas();
+    mostrarEstado("Facturas recalculadas.");
 });
+/* 
+ * Esta versión, pasando el valor del método calcularTotal de recibo
+ * en lugar de definir una función flecha que llame al método desde recibo,
+ * no funciona correctamente porque el this dentro del método no haría
+ * referencia a las propiedades del objeto recibo, sino a las del
+ * botonRecalcular, ya que se está llamando desde el mismo y no
+ * desde el objeto recibo.
+ * 
+ * botonRecalcular.addEventListener('click', recibo.calcularTotal);
+ */
+
